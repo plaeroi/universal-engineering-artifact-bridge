@@ -33,7 +33,7 @@ from ueab.safety import DEFAULT_LIMITS, SafetyLimits, validate_safe_path
 from ueab.serialization import sha256_hex
 
 try:
-    import h5py as _h5py  # type: ignore[import-not-found]
+    import h5py as _h5py  # type: ignore[import]
 except ImportError:
     _h5py = None
 
