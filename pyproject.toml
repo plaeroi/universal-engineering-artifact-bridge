@@ -73,3 +73,8 @@ strict = true
 warn_unreachable = true
 warn_unused_configs = true
 mypy_path = "src"
+
+# h5py is optional and does not provide py.typed.
+[[tool.mypy.overrides]]
+module = "h5py"
+ignore_missing_imports = true
