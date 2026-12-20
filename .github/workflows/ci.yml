@@ -1,0 +1,58 @@
+name: UEAB CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install package and dev/optional dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install build
+          pip install -e ".[dev,numpy,hdf5]"
+
+      - name: Run Ruff
+        run: ruff check .
+
+      - name: Run Mypy
+        run: mypy --strict src/ueab
+
+      - name: Run Pytest
+        run: pytest -v
+
+      - name: Build wheel and sdist and verify isolated install
+        run: |
+          python -m build --wheel --sdist --outdir dist
+          python -m venv /tmp/ueab-smoke
+          /tmp/ueab-smoke/bin/pip install --no-index --find-links dist universal-engineering-artifact-bridge
+          /tmp/ueab-smoke/bin/ueab --help
+          /tmp/ueab-smoke/bin/ueab formats
+          /tmp/ueab-smoke/bin/ueab mesh validate examples/unit_tet.vtk
+          /tmp/ueab-smoke/bin/ueab mesh validate examples/unit_tet.vtu
+          /tmp/ueab-smoke/bin/ueab mesh validate examples/unit_tet_with_fields.msh
+
+      - name: Retain build artifacts on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ueab-failed-build-${{ matrix.python-version }}
+          path: dist/
+          retention-days: 7
